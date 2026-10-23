@@ -1,0 +1,14 @@
+.tools/
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+backend/appsettings.Development.json
+test-results/
+*.log
+**/.data/

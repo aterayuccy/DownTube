@@ -1,0 +1,12 @@
+.git
+.tools
+.env
+backend/appsettings.Development.json
+**/appsettings.*.local.json
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/*.log
+test-results
+**/.data
