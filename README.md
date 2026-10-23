@@ -49,8 +49,11 @@ AI 翻譯、分析、個人化及 Poe 連接已移除。新的字幕收藏 API �
 `render.yaml` 使用單一 Docker Web Service，同一網域提供前端與 API。Docker 最後的 `render` 階段是預設部署目標，支援 Render 的 `PORT`。
 
 1. 從 GitHub 倉庫建立 Render Blueprint。
-2. 在 Render 的秘密環境變數設定 `ConnectionStrings__Database`，連到可持久保存的雲端 MySQL。例：`Server=HOST;Port=3306;Database=caption_notes;User ID=USER;Password=PASSWORD;SslMode=VerifyFull`。憑證與 TLS 設定依供應商要求配置，密碼不要提交 Git。
-3. `/api/ready` 會檢查資料庫及資料表；沒有設定資料庫時，部署不會被視為已就緒。
+2. 採用 Neon Free PostgreSQL。在 Neon 建立免費專案後，將連線 URL 放進 Render 秘密環境變數 `ConnectionStrings__Database`。Blueprint 已設定 `Database__Provider=Postgres`；支援 `postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require`，程式會驗證 TLS 憑證與主機名稱。不要提交真實連線 URL。
+3. 正式環境啟動時初始化並驗證資料庫，設定失敗會停止啟動。Render 平時檢查 `/api/health`，避免定期喚醒 Neon；需要時可手動檢查 `/api/ready`。
 4. 雲端帳號與收藏使用雲端資料庫；本機資料不會自動上傳。部署重啟後可能需要重新登入。
 
-目前 Blueprint 的 Web Service 選用 Free，不會建立付費資料庫。需要先準備 MySQL，或另行決定資料庫方案。YouTube 可能限制雲端 IP 的字幕存取，上線後仍需以實際影片驗證。
+目前 Blueprint 的 Web Service 選用 Free，不會建立付費資料庫。Neon 請選 Free，不啟用付費升級；受免費儲存及運算配額限制。Render Free 閒置會休眠，第一次開啟可能較慢。不要使用 30 天到期的 Render Free Postgres 保存長期收藏。YouTube 可能限制雲端 IP 的字幕存取，上線後仍需以實際影片驗證。
+
+本機預設仍用 MySQL。雲端 PostgreSQL 使用獨立資料庫，本機資料未自動搬移。GitHub Actions 使用暫存 PostgreSQL 驗證註冊、收藏、分類與帳號隔離。
+

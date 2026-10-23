@@ -1,6 +1,6 @@
 using CaptionExtracter;
 using Microsoft.Extensions.Configuration;
-using MySqlConnector;
+
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -9,10 +9,10 @@ static class SubtitleChecks
 {
     public static async Task Run()
     {
-        var config = new ConfigurationBuilder().AddJsonFile(Path.GetFullPath("backend/appsettings.Development.json")).Build();
+        var config = new ConfigurationBuilder().AddJsonFile(Path.GetFullPath("backend/appsettings.Development.json"), optional:true).AddEnvironmentVariables().Build();
         var store = new Store(config);
         var created = new List<string>();
-        using var a = new HttpClient(new HttpClientHandler { CookieContainer = new CookieContainer() }) { BaseAddress = new("http://127.0.0.1:5080") };
+        using var a = new HttpClient(new HttpClientHandler { CookieContainer = new CookieContainer() }) { BaseAddress = new(Environment.GetEnvironmentVariable("CHECKS_BASE_URL") ?? "http://127.0.0.1:5080") };
         using var b = new HttpClient(new HttpClientHandler { CookieContainer = new CookieContainer() }) { BaseAddress = a.BaseAddress };
         void Assert(bool ok, string message) { if (!ok) throw new Exception(message); Console.WriteLine("PASS: " + message); }
         try
@@ -59,10 +59,11 @@ static class SubtitleChecks
         }
         finally
         {
-            await using var db=new MySqlConnection(config.GetConnectionString("Database"));await db.OpenAsync();
-            foreach(var id in created) {await using var cmd=new MySqlCommand("DELETE FROM users WHERE id=@id",db);cmd.Parameters.AddWithValue("@id",id);await cmd.ExecuteNonQueryAsync();}
+            await using var db=Database.Connect(config);await db.OpenAsync();
+            foreach(var id in created) {await using var cmd=Database.Command("DELETE FROM users WHERE id=@id",db);cmd.AddValue("@id",id);await cmd.ExecuteNonQueryAsync();}
         }
     }
 }
+
 
 

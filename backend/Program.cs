@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.RateLimiting;
-using MySqlConnector;
+using System.Data.Common;
 using Microsoft.Extensions.Caching.Memory;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
@@ -78,11 +78,11 @@ app.Use(async (ctx, next) =>
     catch (AppError e) { ctx.Response.StatusCode = e.Status; await ctx.Response.WriteAsJsonAsync(new { error = e.Message, code = e.Code }); }
     catch (OperationCanceledException) when (ctx.RequestAborted.IsCancellationRequested) { }
     catch (OperationCanceledException) { ctx.Response.StatusCode = 504; await ctx.Response.WriteAsJsonAsync(new { error = "服務處理逾時，請稍後重試或縮短字幕。" }); }
-    catch (MySqlException e)
+    catch (DbException e)
     {
-        app.Logger.LogWarning("Database operation failed with code {Code}", e.Number);
+        app.Logger.LogWarning("Database operation failed with code {Code}", e.ErrorCode);
         ctx.Response.StatusCode = 503;
-        await ctx.Response.WriteAsJsonAsync(new { error = "資料庫暫時無法連線，請確認 MySQL 已啟動。" });
+        await ctx.Response.WriteAsJsonAsync(new { error = "資料庫暫時無法連線，請稍後再試。" });
     }
     catch (BadHttpRequestException)
     { ctx.Response.StatusCode = 400; await ctx.Response.WriteAsJsonAsync(new { error = "提交內容格式不正確或過大。" }); }
@@ -102,7 +102,7 @@ app.MapGet("/api/health", () => new { status = "ok", features = new[] { "caption
 app.MapGet("/api/ready", async (Store store, CancellationToken ct) =>
 {
     try { await store.CheckReady(ct); return Results.Ok(new { status = "ready" }); }
-    catch (Exception e) when (e is MySqlException or AppError) { return Results.Json(new { status = "database_unavailable" }, statusCode: 503); }
+    catch (Exception e) when (e is DbException or AppError) { return Results.Json(new { status = "database_unavailable" }, statusCode: 503); }
 });
 app.MapPost("/api/auth/register", async (Credentials input, Store store, IPasswordHasher<Account> hasher, HttpContext ctx, CancellationToken ct) =>
 {
@@ -165,7 +165,7 @@ app.MapPut("/api/subtitles/{id}/category", async (string id, AssignCategoryReque
 if (app.Configuration.GetValue("Database:Initialize", true))
 {
     try { await app.Services.GetRequiredService<Store>().Init(CancellationToken.None); }
-    catch (Exception e) { app.Logger.LogWarning("Database initialization unavailable ({Type}); configure MySQL and restart.", e.GetType().Name); }
+    catch (Exception e) { app.Logger.LogWarning("Database initialization unavailable ({Type}); configure the database and restart.", e.GetType().Name); if (!app.Environment.IsDevelopment()) throw new InvalidOperationException("Database initialization failed; check deployment database settings."); }
 }
 // Unknown API routes must keep returning 404 instead of the SPA HTML.
 app.MapFallback((HttpContext ctx) =>
@@ -202,6 +202,8 @@ internal static class DummyPassword
         Microsoft.Extensions.Options.Options.Create(new PasswordHasherOptions { IterationCount = 210_000 }))
         .HashPassword(new Account("", "", "", ""), Guid.NewGuid().ToString());
 }
+
+
 
 
 

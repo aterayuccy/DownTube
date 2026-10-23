@@ -1,0 +1,49 @@
+name: Verify application
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: caption_test
+          POSTGRES_PASSWORD: ephemeral-ci-only-password
+          POSTGRES_DB: caption_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      Database__Provider: Postgres
+      ConnectionStrings__Database: Host=localhost;Port=5432;Database=caption_test;Username=caption_test;Password=ephemeral-ci-only-password;SSL Mode=Disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
+      - run: npm run build --prefix frontend
+      - run: dotnet build tests/CaptionExtracter.Checks.csproj
+      - name: Verify PostgreSQL integration
+        shell: bash
+        run: |
+          dotnet run --no-build --project backend --urls http://127.0.0.1:5080 > /tmp/caption-api.log 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5080/api/ready; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:5080/api/ready
+          dotnet run --no-build --project tests/CaptionExtracter.Checks.csproj -- --subtitles
