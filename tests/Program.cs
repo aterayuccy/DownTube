@@ -1,5 +1,6 @@
 using CaptionExtracter;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -24,6 +25,21 @@ var pg = new Npgsql.NpgsqlConnectionStringBuilder(Database.PostgresConnectionStr
 Check(pg.Host=="db.example.test" && pg.Port==5432 && pg.Username=="tester" && pg.Password=="p@ss:word" && pg.Database=="neondb", "Parse PostgreSQL URI without losing escaped credentials");
 Check(pg.SslMode==Npgsql.SslMode.VerifyFull && pg.MaxPoolSize==10, "Cloud database verifies TLS identity and limits connection pool");
 Console.WriteLine($"{passed} checks passed.");
+Check(VideoService.DescribeFailure(new Exception("Sign in to confirm you’re not a bot")).Code == "youtube_bot_check", "Identify upstream bot verification");
+Check(VideoService.DescribeFailure(new HttpRequestException("upstream", null, HttpStatusCode.TooManyRequests)).Code == "youtube_rate_limit", "Distinguish upstream rate limit from local quota");
+Check(!VideoService.DescribeFailure(new Exception("secret upstream URL")).Message.Contains("secret"), "Do not expose upstream error details");
+if (args.Contains("--youtube"))
+{
+    using var log = Microsoft.Extensions.Logging.LoggerFactory.Create(b => Microsoft.Extensions.Logging.ConsoleLoggerExtensions.AddConsole(b));
+    var videos = new VideoService(log.CreateLogger<VideoService>());
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+    var video = await videos.Inspect("https://www.youtube.com/watch?v=Y-lawBXkuJI", timeout.Token);
+    Console.WriteLine($"Video {video.Id}: {video.Tracks.Length} subtitle tracks");
+    if(video.Tracks.Length>0) {
+        var captions=await videos.Captions(video.Id,video.Tracks[0].Code,timeout.Token);
+        Console.WriteLine($"Read {captions.Captions.Length} captions ({video.Tracks[0].Code})");
+    }
+}
 if (args.Contains("--subtitles")) await SubtitleChecks.Run();
 
 
