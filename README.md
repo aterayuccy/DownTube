@@ -1,8 +1,8 @@
-# YoutubeCaptionReader
+# DownTube
 
 YouTube 字幕閱讀器，提供字幕閱讀、時間軸跳轉、關鍵字搜尋、複製及檔案匯出。免登入即可使用閱讀功能；登入後可收藏字幕，並以自訂分類整理影片。
 
-**[開啟線上網站](https://youtubecaptionreader.alwaysdata.net/)** · [中文使用說明](https://youtubecaptionreader.alwaysdata.net/guide/zh-TW/) · [English guide](https://youtubecaptionreader.alwaysdata.net/guide/en/)
+**[開啟線上網站](https://downtube.alwaysdata.net/)** · [中文使用說明](https://downtube.alwaysdata.net/guide/zh-TW/) · [English guide](https://downtube.alwaysdata.net/guide/en/)
 
 ## 功能
 
@@ -61,10 +61,10 @@ YouTube 字幕閱讀器，提供字幕閱讀、時間軸跳轉、關鍵字搜尋
 | 線上部署 | alwaysdata，同一網域提供前端與 API |
 | 版控與驗證 | GitHub、GitHub Actions、Docker Compose |
 
-本機與線上資料庫相互獨立，帳號及收藏不會自動同步。專案資料夾與 GitHub 儲存庫名稱為 `YoutubeCaptionReader`；後端專案檔仍沿用 `backend/CaptionExtracter.csproj`。
+本機與線上資料庫相互獨立，帳號及收藏不會自動同步。本機專案資料夾為 `DownTube`，GitHub 儲存庫為 `aterayuccy/DownTube`。後端專案檔為 `backend/CaptionExtracter.csproj`。
 
 ```text
-YoutubeCaptionReader/
+DownTube/
 ├── backend/                 # API、帳號驗證、字幕服務與資料存取
 ├── frontend/                # React 介面及靜態中英文使用說明
 ├── tests/                   # 後端整合檢查與前端工具測試
@@ -80,8 +80,8 @@ YoutubeCaptionReader/
 先取得原始碼：
 
 ```powershell
-git clone https://github.com/aterayuccy/YoutubeCaptionReader.git
-cd YoutubeCaptionReader
+git clone https://github.com/aterayuccy/DownTube.git
+cd DownTube
 ```
 
 ### Docker Compose
